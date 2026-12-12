@@ -101,6 +101,8 @@ export const en: Record<string, string> = {
   "— 只选指定节点时，其它条件不生效": "— when only specific nodes are chosen, the other conditions are ignored",
   "— 已测试": "— tested",
   "、": ", ",
+  "节点范围中这些地区没有对应的地区分组，策略组里不会出现它们的节点：": "These regions in the node scope have no region group, so their nodes appear in no group: ",
+  "添加地区分组": "Add region groups",
   "。": ".",
   "。 也可以在输入框中直接填写任意图片 URL；自定义图标源只保存在当前浏览器。": ". You can also type any image URL into the field; custom icon sources are saved in this browser only.",
   "「规则」列表中有几条规则使用了这个规则集（不是规则集文件里的条目数）": "How many rules in the rule list use this rule set (not the number of entries in the list file)",

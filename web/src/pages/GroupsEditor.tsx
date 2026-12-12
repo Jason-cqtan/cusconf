@@ -9,7 +9,7 @@ import { SortableChips } from "../components/SortableChips";
 import { MultiSelect } from "../components/MultiSelect";
 import { uid, type EditableGroup, type EditableProfile, type EditorCtx } from "./ProfileEditor";
 import { builtinIconSources, customIconSource, loadIcons, prefs, type Icon } from "./iconSources";
-import { addTemplates, groupTemplates, insertIndex, type GroupTemplate } from "./groupTemplates";
+import { addRegionGroups, addTemplates, groupTemplates, insertIndex, missingRegions, type GroupTemplate } from "./groupTemplates";
 import { tr } from "../i18n";
 
 export const groupTypes: { value: GroupType; label: string; hint: string }[] = [
@@ -88,6 +88,15 @@ export default function GroupsEditor({ profile: p, update, ctx, toolbar }: { pro
     setOpen(g._uid!);
     flash(g._uid!);
   };
+  const missing = useMemo(
+    () => missingRegions(p.groups, ctx.nodes, (code) => ctx.regions.find((r) => r.Code === code)?.Name ?? code),
+    [p.groups, ctx.nodes, ctx.regions],
+  );
+  const addMissing = () => {
+    const [next, ids] = addRegionGroups(p, missing);
+    update(() => next);
+    if (ids[0]) flash(ids[0]);
+  };
   const addFromTemplates = (picked: GroupTemplate[]) => {
     const [next, ids] = addTemplates(p, picked);
     update(() => next);
@@ -103,6 +112,15 @@ export default function GroupsEditor({ profile: p, update, ctx, toolbar }: { pro
           <span className="text-xs text-zinc-500">{tr("拖动排序。新策略组添加在预置组之后、节点分组之前；Surge 中的顺序即客户端显示顺序。")}</span>
         </>,
         toolbar,
+      )}
+      {missing.length > 0 && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-amber-50 dark:bg-amber-950/40 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
+          <span className="min-w-0 flex-1">
+            {tr("节点范围中这些地区没有对应的地区分组，策略组里不会出现它们的节点：")}
+            {missing.map((m) => `${m.name} ${m.count}`).join(tr("、"))}
+          </span>
+          <Button size="sm" onClick={addMissing}><Plus size={14} /> {tr("添加地区分组")}</Button>
+        </div>
       )}
       <TemplatePicker open={picking} onClose={() => setPicking(false)} existing={p.groups.map((g) => g.name)} onAdd={addFromTemplates} />
       <SortableList

@@ -1,4 +1,4 @@
-import type { Rule } from "../api";
+import type { Node, Rule } from "../api";
 import { acl4ssr, bm7 } from "./rulePresets";
 import { acl4ssrFiles } from "./acl4ssrFiles";
 import { uid, type EditableGroup, type EditableProfile, type EditableRule } from "./ProfileEditor";
@@ -260,4 +260,80 @@ export function addTemplates(o: EditableProfile, picked: GroupTemplate[]): [Edit
     rules = pos < 0 ? [...rules, ...fresh] : [...rules.slice(0, pos), ...fresh, ...rules.slice(pos)];
   }
   return [{ ...o, groups, rules, ruleSets }, ids];
+}
+
+/** The main regions, in group order, as the server's default profile creates them (profile.mainRegions). */
+const mainRegions: [string, string][] = [["HK", "Hong_Kong.png"], ["TW", "Taiwan.png"], ["JP", "Japan.png"], ["SG", "Singapore.png"], ["US", "United_States.png"]];
+export const OTHER_GROUP = "其他国家";
+const mainCodes = mainRegions.map(([c]) => c);
+
+/** Position of a country group in the default order (main regions, then 其他国家); -1 for other groups. */
+function countryRank(g: EditableGroup): number {
+  if (!isNodeGroup(g) || g.nodes?.nodeKind === "selfhosted") return -1;
+  if (g.nodes?.excludeRegions?.length) return mainCodes.length;
+  const i = mainCodes.findIndex((c) => g.nodes?.regions?.includes(c));
+  return i < 0 ? mainCodes.length + 1 : i;
+}
+
+export interface MissingRegion { code: string; name: string; count: number }
+
+/**
+ * Airport nodes in scope whose region has no country group: the country groups are created
+ * with the profile, for the regions it had nodes in then, so widening the node scope later
+ * leaves the new regions out of every group. code "" stands for 其他国家.
+ */
+export function missingRegions(groups: EditableGroup[], nodes: Node[], regionName: (code: string) => string): MissingRegion[] {
+  const covered = new Set(groups.flatMap((g) => (countryRank(g) >= 0 ? g.nodes?.regions ?? [] : [])));
+  const hasOther = groups.some((g) => countryRank(g) === mainCodes.length);
+  const counts = new Map<string, number>();
+  for (const n of nodes) {
+    if (n.info || n.selfHosted) continue;
+    const code = mainCodes.includes(n.region) ? n.region : "";
+    if (code ? covered.has(code) : hasOther) continue;
+    counts.set(code, (counts.get(code) ?? 0) + 1);
+  }
+  return [...mainCodes, ""].filter((c) => counts.has(c)).map((code) => ({ code, name: code ? regionName(code) : OTHER_GROUP, count: counts.get(code)! }));
+}
+
+/**
+ * Adds country groups for the missing regions, in the default order among the existing
+ * ones, and offers them wherever the other country groups are offered: a new main region
+ * joins every group that lists a country group (全局代理, service groups); 其他国家 only
+ * the select groups, as in the default profile.
+ */
+export function addRegionGroups(o: EditableProfile, missing: MissingRegion[]): [EditableProfile, string[]] {
+  let groups = [...o.groups];
+  const ids: string[] = [];
+  const rankOf = new Map<string, number>();
+  for (const m of missing) {
+    const g: EditableGroup = m.code
+      ? { name: m.name, type: "url-test", icon: QURE + mainRegions.find(([c]) => c === m.code)![1], hidden: true, nodes: { regions: [m.code] }, interval: 600, tolerance: 50, _uid: uid() }
+      : { name: m.name, type: "select", icon: QURE + "Global.png", hidden: true, nodes: { excludeRegions: mainCodes }, _uid: uid() };
+    if (groups.some((x) => x.name === g.name)) continue;
+    const rank = countryRank(g);
+    rankOf.set(g.name, rank);
+    // Before the first country group that comes later in the default order, else after the last node group.
+    let at = groups.findIndex((x) => countryRank(x) > rank);
+    if (at < 0) {
+      const last = groups.findLastIndex(isNodeGroup);
+      at = last < 0 ? groups.length : last + 1;
+    }
+    groups = [...groups.slice(0, at), g, ...groups.slice(at)];
+    ids.push(g._uid!);
+  }
+  const rankByName = new Map(groups.map((g) => [g.name, countryRank(g)]));
+  groups = groups.map((g) => {
+    if (rankOf.has(g.name)) return g;
+    let members = g.members ?? [];
+    if (!members.some((m) => (rankByName.get(m) ?? -1) >= 0)) return g;
+    for (const [name, rank] of rankOf) {
+      if (members.includes(name) || (rank === mainCodes.length && g.type !== "select")) continue;
+      // After the last country member that comes earlier in the default order, else before the first one.
+      const prev = members.findLastIndex((m) => { const r = rankByName.get(m) ?? -1; return r >= 0 && r < rank; });
+      const at = prev >= 0 ? prev + 1 : members.findIndex((m) => (rankByName.get(m) ?? -1) >= 0);
+      members = [...members.slice(0, at), name, ...members.slice(at)];
+    }
+    return members === g.members ? g : { ...g, members };
+  });
+  return [{ ...o, groups }, ids];
 }
