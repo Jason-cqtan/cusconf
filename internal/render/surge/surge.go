@@ -679,7 +679,6 @@ func generalSection(g profile.General) string {
 	}
 	type kv struct{ k, v string }
 	lines := []kv{
-		{"loglevel", "notify"},
 		{"dns-server", strings.Join(dns, ", ")},
 		{"proxy-test-url", plainHTTP(or(g.TestURL, render.DefaultTestURL))},
 		{"internet-test-url", plainHTTP(or(g.InternetTestURL, "http://www.apple.com/library/test/success.html"))},

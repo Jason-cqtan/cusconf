@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	_ "modernc.org/sqlite"
@@ -54,7 +55,43 @@ func Open(path string) (*Store, error) {
 	if _, err := db.Exec(schema); err != nil {
 		return nil, fmt.Errorf("migrate: %w", err)
 	}
-	return &Store{db: db}, nil
+	st := &Store{db: db}
+	if err := st.addVIFLockdown(); err != nil {
+		return nil, fmt.Errorf("migrate: %w", err)
+	}
+	return st, nil
+}
+
+// addVIFLockdown adds Surge 6.13's vif-lockdown to the Surge Mac extra text of the
+// profiles that existed before it became a default. It runs once, so a profile that
+// later removes the line keeps it removed. Profiles that already set vif-lockdown or
+// use compatibility-mode (VIF Lockdown cannot be used with mode 5) are left alone.
+func (s *Store) addVIFLockdown() error {
+	const key = "migration:surge-vif-lockdown"
+	if done, err := s.Setting(key); err != nil || done != "" {
+		return err
+	}
+	ps, err := s.ListProfiles()
+	if err != nil {
+		return err
+	}
+	for i := range ps {
+		p := &ps[i]
+		mac := p.General.Extra["surge-mac"]
+		if strings.Contains(mac, "vif-lockdown") || strings.Contains(mac, "compatibility-mode") ||
+			strings.Contains(p.General.Extra["surge"], "vif-lockdown") || strings.Contains(p.General.Extra["surge"], "compatibility-mode") {
+			continue
+		}
+		if p.General.Extra == nil {
+			p.General.Extra = map[string]string{}
+		}
+		// Prepended: the text starts in [General], and may go on with other sections.
+		p.General.Extra["surge-mac"] = strings.TrimRight(profile.DefaultSurgeMacExtra+mac, "\n") + "\n"
+		if err := s.PutProfile(p); err != nil {
+			return err
+		}
+	}
+	return s.SetSetting(key, "1")
 }
 
 func (s *Store) Close() error { return s.db.Close() }

@@ -13,7 +13,7 @@ interface Option {
 
 // Surge [General] keys. Availability depends on the Surge version; check the manual when unsure.
 const surgeOptions: Option[] = [
-  { key: "loglevel", value: "notify", desc: tr("日志级别：verbose / info / notify / warning"), overrides: true },
+  { key: "loglevel", value: "notify", desc: tr("日志级别：verbose / info / notify / warning（Surge 6.13 起改为设备设置，配置里的这一项会被忽略）") },
   { key: "dns-server", value: "system, 223.5.5.5, 119.29.29.29", desc: tr("上游 DNS 服务器"), overrides: true },
   { key: "encrypted-dns-server", value: "https://223.5.5.5/dns-query", desc: tr("加密 DNS（DoH / DoQ / DoT）。设置后普通 DNS 只用于解析加密 DNS 自身的域名") },
   { key: "encrypted-dns-follow-outbound-mode", value: "false", desc: tr("加密 DNS 请求是否跟随出站模式（走代理）") },
@@ -32,7 +32,7 @@ const surgeOptions: Option[] = [
   { key: "proxy-test-url", value: "http://cp.cloudflare.com/generate_204", desc: tr("代理测速地址（旧版 Surge 不接受 https）"), overrides: true },
   { key: "internet-test-url", value: "http://www.apple.com/library/test/success.html", desc: tr("直连测速地址"), overrides: true },
   { key: "proxy-test-udp", value: "www.apple.com@64.6.64.6", desc: tr("UDP 测速：通过代理向该 DNS 服务器查询域名") },
-  { key: "test-timeout", value: "5", desc: tr("测速超时（秒）") },
+  { key: "test-timeout", value: "5", desc: tr("测速超时（秒）；Surge 6.13 起也延长 Hysteria 2 等 QUIC 代理的握手超时（默认 3 秒），弱网可调大") },
   { key: "show-error-page-for-reject", value: "true", desc: tr("被 REJECT 的 HTTP 请求显示错误页") },
   { key: "udp-policy-not-supported-behaviour", value: "REJECT", desc: tr("策略不支持 UDP 时的处理：DIRECT / REJECT") },
   { key: "udp-priority", value: "false", desc: tr("网络繁忙时优先处理 UDP（游戏、通话）") },
@@ -52,6 +52,7 @@ const surgeOptions: Option[] = [
   { key: "http-api", value: "examplekey@127.0.0.1:6171", desc: tr("开启 HTTP API（key@地址:端口）"), platform: "Mac" },
   { key: "http-api-web-dashboard", value: "true", desc: tr("开启 HTTP API 的网页面板"), platform: "Mac" },
   { key: "vif-mode", value: "auto", desc: tr("增强模式的虚拟网卡模式"), platform: "Mac" },
+  { key: "vif-lockdown", value: "true", desc: tr("VIF Lockdown（6.13+）：增强模式中断时拦截流量，防止绕过 Surge 直连泄漏；不能与 compatibility-mode = 5 同用"), platform: "Mac" },
 ];
 
 // Stash top-level YAML (Clash-compatible keys). Keys under dns merge into the generated dns block.

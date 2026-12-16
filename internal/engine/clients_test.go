@@ -280,3 +280,20 @@ func TestSurgeTestURLsPlainHTTP(t *testing.T) {
 		t.Error("extra value should be kept")
 	}
 }
+
+func TestSurgeDefaultVIFLockdownMacOnly(t *testing.T) {
+	p := profile.Default(nil, 0)
+	gen := func(platform string) string {
+		res, err := Generate(Request{Profile: &p, Nodes: loadNodes(t), Target: capability.Target{Client: capability.Surge, Platform: platform}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res.Content[:strings.Index(res.Content, "\n[Proxy]")]
+	}
+	if mac := gen("mac"); !strings.Contains(mac, "vif-lockdown = true\n") || strings.Contains(mac, "loglevel") {
+		t.Errorf("mac [General] should have vif-lockdown and no loglevel:\n%s", mac)
+	}
+	if ios := gen("ios"); strings.Contains(ios, "vif-lockdown") {
+		t.Errorf("ios should not get vif-lockdown:\n%s", ios)
+	}
+}

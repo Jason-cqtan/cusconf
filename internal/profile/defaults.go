@@ -184,9 +184,15 @@ func DefaultGeneral() General {
 			// feishucdn.com is not in ACL4SSR's ChinaDomain list).
 			{Domain: "DOMAIN-SET:" + ChinaDomainSet, Value: "server:" + AliDoH, Comment: "完整国内域名列表（约 11 万条，Loyalsoldier），不在列表里的国内 CDN 域名会被境外 DNS 解析到远端节点"},
 		},
-		Extra: map[string]string{"surge": DefaultSurgeExtra},
+		Extra: map[string]string{"surge": DefaultSurgeExtra, "surge-mac": DefaultSurgeMacExtra},
 	}
 }
+
+// DefaultSurgeMacExtra is appended to Surge Mac's [General] only.
+const DefaultSurgeMacExtra = `# VIF Lockdown（Surge Mac 6.13+，beta）：增强模式中断时（崩溃、更新重启、网络扩展停止）
+# 用系统路由表的拒绝路由拦住流量，避免回落到物理网卡直连而泄漏。不能与 compatibility-mode = 5 同用
+vif-lockdown = true
+`
 
 // ChinaDomainSet is a complete China domain list in Surge domain-set format.
 const ChinaDomainSet = "https://raw.githubusercontent.com/Loyalsoldier/surge-rules/release/direct.txt"
