@@ -136,6 +136,9 @@ type Rule struct {
 	Value     string `json:"value"` // RULE-SET: rule set name; unused by AND / OR / NOT
 	Policy    string `json:"policy"`
 	NoResolve bool   `json:"noResolve,omitempty"`
+	// IncludeChildren makes a PROCESS-NAME rule also match child processes and the
+	// system services that work for the app (Surge Mac 6.13+). Top-level rules only.
+	IncludeChildren bool `json:"includeChildren,omitempty"`
 	// Rules are the conditions of a logical rule (AND / OR / NOT): rules without a policy,
 	// possibly logical themselves. NOT takes exactly one.
 	Rules []Rule `json:"rules,omitempty"`

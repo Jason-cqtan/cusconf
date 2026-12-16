@@ -142,6 +142,8 @@ export interface Rule {
   value: string;
   policy: string;
   noResolve?: boolean;
+  /** PROCESS-NAME only: also match child processes and services working for the app (Surge Mac 6.13+). */
+  includeChildren?: boolean;
   /** Conditions of an AND / OR / NOT rule: rules without a policy, possibly logical themselves. */
   rules?: Rule[];
   /** Written as "# …" above the rule. */

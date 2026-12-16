@@ -53,3 +53,26 @@ func TestAddVIFLockdown(t *testing.T) {
 		t.Error("migration ran twice")
 	}
 }
+
+func TestIncludeAIAppChildren(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "db")
+	st, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	st.PutProfile(&profile.Profile{ID: "p", Rules: []profile.Rule{
+		{Type: "PROCESS-NAME", Value: "/Applications/Claude.app/", Policy: "AI"},
+		{Type: "PROCESS-NAME", Value: "/Applications/Claude.app/Contents/MacOS/Claude", Policy: "AI"},
+		{Type: "PROCESS-NAME", Value: "/Applications/Dash.app/", Policy: "AI"},
+	}})
+	st.SetSetting("migration:process-include-children", "")
+	st.Close()
+	if st, err = Open(path); err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	p, _ := st.GetProfile("p")
+	if got := []bool{p.Rules[0].IncludeChildren, p.Rules[1].IncludeChildren, p.Rules[2].IncludeChildren}; got[0] != true || got[1] || got[2] {
+		t.Errorf("only the .app rule should be ticked: %v", got)
+	}
+}

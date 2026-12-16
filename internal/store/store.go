@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -57,6 +58,9 @@ func Open(path string) (*Store, error) {
 	}
 	st := &Store{db: db}
 	if err := st.addVIFLockdown(); err != nil {
+		return nil, fmt.Errorf("migrate: %w", err)
+	}
+	if err := st.includeAIAppChildren(); err != nil {
 		return nil, fmt.Errorf("migrate: %w", err)
 	}
 	return st, nil
@@ -107,6 +111,36 @@ func NewToken() string {
 	b := make([]byte, 24)
 	rand.Read(b)
 	return hex.EncodeToString(b)
+}
+
+// includeAIAppChildren turns on include-children (Surge Mac 6.13) for the default
+// desktop AI app rules of the profiles that existed before it became a default. It
+// runs once, so a rule unticked later stays unticked.
+func (s *Store) includeAIAppChildren() error {
+	const key = "migration:process-include-children"
+	if done, err := s.Setting(key); err != nil || done != "" {
+		return err
+	}
+	apps := []string{"/Applications/Claude.app/", "/Applications/ChatGPT.app", "/Applications/Gemini.app"}
+	ps, err := s.ListProfiles()
+	if err != nil {
+		return err
+	}
+	for i := range ps {
+		changed := false
+		for j := range ps[i].Rules {
+			r := &ps[i].Rules[j]
+			if r.Type == "PROCESS-NAME" && !r.IncludeChildren && slices.Contains(apps, r.Value) {
+				r.IncludeChildren, changed = true, true
+			}
+		}
+		if changed {
+			if err := s.PutProfile(&ps[i]); err != nil {
+				return err
+			}
+		}
+	}
+	return s.SetSetting(key, "1")
 }
 
 // --- generic docs ---

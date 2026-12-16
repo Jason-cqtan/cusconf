@@ -30,7 +30,7 @@ clients:
     import: "surge:///install-config?url={url}"
     platforms:
       ios: {label: "Surge iOS", latest: "6.0.1", order: 1}
-      mac: {label: "Surge Mac", latest: "6.12.0", order: 2}
+      mac: {label: "Surge Mac", latest: "6.13.0", order: 2}
     features:
       proxy.ss: {}
       proxy.ssr: {ios: never, mac: never}
@@ -78,6 +78,7 @@ clients:
 
       rule.rule-set: {}
       rule.domain-set: {}
+      rule.process-include-children: {ios: never, mac: "6.13.0"}
       # RULE-SET:url / DOMAIN-SET:url as [Host] keys (manual: dns/local-dns-mapping).
       host.rule-set: {mac: "5.10.0", ios: "5.0.0", verified: false}
 

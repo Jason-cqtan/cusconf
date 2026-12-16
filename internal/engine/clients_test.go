@@ -315,3 +315,23 @@ func TestSurgeSmartExpandsNestedGroups(t *testing.T) {
 		t.Errorf("want %q in:\n%s", want, res.Content[strings.Index(res.Content, "[Proxy Group]"):])
 	}
 }
+
+func TestSurgeProcessIncludeChildren(t *testing.T) {
+	p := profile.Profile{Name: "t", Rules: []profile.Rule{
+		{Type: "PROCESS-NAME", Value: "/Applications/Dash.app/", Policy: "DIRECT", IncludeChildren: true},
+		{Type: "FINAL", Policy: "DIRECT"},
+	}}
+	gen := func(version string) render.Result {
+		res, err := Generate(Request{Profile: &p, Nodes: loadNodes(t), Target: capability.Target{Client: capability.Surge, Platform: "mac", Version: version}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res
+	}
+	if res := gen(""); !strings.Contains(res.Content, "PROCESS-NAME,/Applications/Dash.app/,DIRECT,include-children\n") {
+		t.Error("latest Surge Mac should get include-children")
+	}
+	if res := gen("6.12.0"); !strings.Contains(res.Content, "PROCESS-NAME,/Applications/Dash.app/,DIRECT\n") || len(res.Warnings) == 0 {
+		t.Error("Surge Mac 6.12 should drop include-children with a warning")
+	}
+}

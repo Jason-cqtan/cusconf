@@ -558,6 +558,13 @@ func ruleLine(c *render.Config, r profile.Rule, w *render.Warnings) (string, boo
 	if cd.NoResolve {
 		line += ",no-resolve"
 	}
+	if r.IncludeChildren && r.Type == "PROCESS-NAME" {
+		if c.Has("rule.process-include-children") {
+			line += ",include-children"
+		} else {
+			w.Add("rule", r.Value, "include-children %s; the rule matches the process only", c.Req("rule.process-include-children"))
+		}
+	}
 	if r.Type == "RULE-SET" {
 		if rs := c.RuleSets[r.Value]; rs.Interval > 0 {
 			line += fmt.Sprintf(",update-interval=%d", rs.Interval)

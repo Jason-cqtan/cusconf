@@ -157,6 +157,9 @@ function RulesSection({ profile: p, update }: { profile: EditableProfile; update
               {noResolveTypes.includes(r.type) && (
                 <label className="order-3 flex items-center gap-1 text-xs whitespace-nowrap sm:order-none"><input type="checkbox" checked={!!r.noResolve} onChange={(e) => patch(i, { noResolve: e.target.checked })} />no-resolve</label>
               )}
+              {r.type === "PROCESS-NAME" && (
+                <label className="order-3 flex items-center gap-1 text-xs whitespace-nowrap sm:order-none" title={tr("同时匹配子进程和替它联网的系统服务（Surge Mac 6.13+）")}><input type="checkbox" checked={!!r.includeChildren} onChange={(e) => patch(i, { includeChildren: e.target.checked || undefined })} />include-children</label>
+              )}
               <span className="order-1 flex shrink-0 sm:order-none">
                 <Button variant="ghost" size="sm" className={r.comment ? "text-indigo-600" : "text-zinc-400"} title={tr("备注")} aria-label={tr("备注")}
                   onClick={() => setCommenting((s) => new Set(s).add(ids[i]))}><MessageSquareText size={14} /></Button>
@@ -397,7 +400,7 @@ function changeType(r: Rule, type: string): Partial<Rule> {
   if (isLogical(type)) {
     const conds: Rule[] = isLogical(r.type) ? (r.rules ?? [])
       : [{ type: r.type === "FINAL" ? "DOMAIN-SUFFIX" : r.type, value: r.type === "FINAL" ? "" : r.value, policy: "", noResolve: r.noResolve }];
-    return { type, value: "", noResolve: undefined, rules: type === "NOT" ? conds.slice(0, 1) : conds };
+    return { type, value: "", noResolve: undefined, includeChildren: undefined, rules: type === "NOT" ? conds.slice(0, 1) : conds };
   }
   return { type, value: "", rules: undefined };
 }

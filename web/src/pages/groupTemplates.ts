@@ -121,7 +121,7 @@ function extraRules(text: string | undefined, policy: string): EditableRule[] {
     if (!t) continue;
     if (t.startsWith("#")) { note.push(t.slice(1).trim()); continue; }
     const [type, value, ...opts] = t.split(",").map((x) => x.trim());
-    out.push({ type, value, policy, noResolve: opts.includes("no-resolve") || undefined, comment: note.join("\n") || undefined, _uid: uid() });
+    out.push({ type, value, policy, noResolve: opts.includes("no-resolve") || undefined, includeChildren: (type === "PROCESS-NAME" && opts.includes("include-children")) || undefined, comment: note.join("\n") || undefined, _uid: uid() });
     note = [];
   }
   return out;

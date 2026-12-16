@@ -455,6 +455,7 @@ export const en: Record<string, string> = {
   "测试设置": "Test settings",
   "测速 URL": "Test URL",
   "测速地址": "Latency test URL",
+  "同时匹配子进程和替它联网的系统服务（Surge Mac 6.13+）": "Also match child processes and the system services that work for the app (Surge Mac 6.13+)",
   "测速超时（秒）；Surge 6.13 起也延长 Hysteria 2 等 QUIC 代理的握手超时（默认 3 秒），弱网可调大": "Test timeout (seconds); since Surge 6.13 it also extends the QUIC handshake timeout of Hysteria 2 and similar proxies (3 s by default), raise it on lossy networks",
   "测速间隔（秒）": "Test interval (seconds)",
   "添加": "Add",

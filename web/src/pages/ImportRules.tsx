@@ -99,8 +99,11 @@ export function parseRules(text: string): ParseResult {
     }
     if (parts.length < 3 || !parts[1] || !parts[2]) return fail(tr("格式应为 类型,值,策略"));
     try {
-      const noResolve = parts.slice(3).some((o) => o.toLowerCase() === "no-resolve") || undefined;
-      push({ line, rule: normalize({ type, value: parts[1], policy: parts[2], noResolve }) });
+      const opts = parts.slice(3).map((o) => o.toLowerCase());
+      const noResolve = opts.includes("no-resolve") || undefined;
+      const rule = normalize({ type, value: parts[1], policy: parts[2], noResolve });
+      if (rule.type === "PROCESS-NAME" && opts.includes("include-children")) rule.includeChildren = true;
+      push({ line, rule });
     } catch (e) {
       fail((e as Error).message);
     }
@@ -245,7 +248,7 @@ export function ImportRulesDialog({ open, onClose, policies, ruleSets, existing,
                   <div key={i} className="flex gap-3 border-b border-zinc-100 dark:border-zinc-800 px-3 py-1 font-mono text-xs last:border-0">
                     <span className="w-28 shrink-0 text-zinc-500">{r.type}</span>
                     <span className="min-w-0 flex-1 truncate" title={isLogical(r.type) ? ruleExpr(r) : undefined}>{isLogical(r.type) ? ruleExpr(r).slice(r.type.length + 1) : r.value}</span>
-                    <span className="shrink-0">{r.policy}{r.noResolve ? " · no-resolve" : ""}</span>
+                    <span className="shrink-0">{r.policy}{r.noResolve ? " · no-resolve" : ""}{r.includeChildren ? " · include-children" : ""}</span>
                   </div>
                 ))}
               </div>
