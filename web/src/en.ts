@@ -65,7 +65,7 @@ export const en: Record<string, string> = {
   "RESTful API 监听地址": "RESTful API listen address",
   "SOCKS5 代理监听地址": "SOCKS5 proxy listen address",
   "Shadowsocks 显示加密方式与插件；其它协议显示传输层（ws / grpc 等）和 TLS / REALITY": "Cipher and plugin for Shadowsocks; transport (ws / grpc …) and TLS / REALITY for other protocols",
-  "Smart 组只使用代理节点，其中的策略组和 DIRECT/REJECT 会被 Surge 忽略": "Smart groups only use proxy nodes; Surge ignores groups and DIRECT/REJECT in them",
+  "Smart 组只能使用代理节点：包含的策略组会展开成其中的节点，DIRECT/REJECT 会被忽略": "Smart groups can only use proxy nodes: groups in them are expanded to their nodes, and DIRECT/REJECT are ignored",
   "Stash 不支持域名别名，生成 Stash 配置时会跳过": "Stash has no domain aliases; skipped in Stash configs",
   "Stash 地址": "Stash URL",
   "Stash 格式": "Stash format",

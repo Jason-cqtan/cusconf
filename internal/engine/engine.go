@@ -121,7 +121,9 @@ func ResolveGroups(p *profile.Profile, nodes []*node.Node, w *render.Warnings) [
 }
 
 // flattenFiltered expands the member groups of groups with a MemberFilter into the
-// nodes they reach that match it. Cycles must already be broken.
+// nodes they reach that match it. Smart groups are always expanded: Surge ignores
+// nested groups in them, so a smart group over region groups would otherwise have no
+// proxies. Cycles must already be broken.
 func flattenFiltered(groups []render.Group, nodes []*node.Node) {
 	byName := map[string]*node.Node{}
 	for _, n := range nodes {
@@ -147,7 +149,7 @@ func flattenFiltered(groups []render.Group, nodes []*node.Node) {
 	}
 	final = func(i int) []string {
 		g := &groups[i]
-		if done[i] || g.MemberFilter == nil {
+		if done[i] || (g.MemberFilter == nil && g.Type != profile.Smart) {
 			return g.Members
 		}
 		done[i] = true
@@ -165,7 +167,7 @@ func flattenFiltered(groups []render.Group, nodes []*node.Node) {
 			var reached []string
 			reach(j, &reached, map[string]bool{})
 			for _, n := range reached {
-				if !seen[n] && g.MemberFilter.Match(byName[n]) {
+				if !seen[n] && (g.MemberFilter == nil || g.MemberFilter.Match(byName[n])) {
 					seen[n] = true
 					members = append(members, n)
 				}

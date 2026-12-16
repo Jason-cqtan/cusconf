@@ -57,7 +57,7 @@ export default function GroupsEditor({ profile: p, update, ctx, toolbar }: { pro
     }));
   };
   // Unique nodes each group can reach, directly or through nested groups.
-  // Smart groups only count their own nodes: Surge ignores nested groups in them.
+  // Smart groups get their nested groups expanded to nodes by the server.
   const reachable = useMemo(() => {
     const nodeNames = new Set(ctx.nodes.map((n) => n.name));
     const types = new Map(p.groups.map((g) => [g.name, g.type]));
@@ -70,7 +70,7 @@ export default function GroupsEditor({ profile: p, update, ctx, toolbar }: { pro
       stack.add(name);
       for (const m of ctx.members[name] ?? []) {
         if (nodeNames.has(m)) out.add(m);
-        else if (types.has(m) && types.get(name) !== "smart") walk(m, stack).forEach((x) => out.add(x));
+        else if (types.has(m)) walk(m, stack).forEach((x) => out.add(x));
       }
       stack.delete(name);
       memo.set(name, out);
@@ -380,7 +380,7 @@ function MembersField({ value, onChange, options, smart, tone }: { value: string
     ...next.filter((n) => !value.includes(n)),
   ]);
   return (
-    <Field label={tr("包含的策略 / 策略组")} hint={smart ? tr("Smart 组只使用代理节点，其中的策略组和 DIRECT/REJECT 会被 Surge 忽略") : tr("拖动调整顺序；默认排在匹配节点之前")}>
+    <Field label={tr("包含的策略 / 策略组")} hint={smart ? tr("Smart 组只能使用代理节点：包含的策略组会展开成其中的节点，DIRECT/REJECT 会被忽略") : tr("拖动调整顺序；默认排在匹配节点之前")}>
       <SortableChips items={value} tone={tone} onReorder={onChange} onRemove={(m) => onChange(value.filter((x) => x !== m))}>
         <MultiSelect
           className="w-28"

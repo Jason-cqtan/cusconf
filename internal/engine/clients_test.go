@@ -2,6 +2,7 @@ package engine
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -295,5 +296,22 @@ func TestSurgeDefaultVIFLockdownMacOnly(t *testing.T) {
 	}
 	if ios := gen("ios"); strings.Contains(ios, "vif-lockdown") {
 		t.Errorf("ios should not get vif-lockdown:\n%s", ios)
+	}
+}
+
+func TestSurgeSmartExpandsNestedGroups(t *testing.T) {
+	nodes := loadNodes(t)
+	p := profile.Profile{Name: "t", Groups: []profile.Group{
+		{Name: "Smart", Type: profile.Smart, Members: []string{"A", "B", "DIRECT"}},
+		{Name: "A", Type: profile.Select, Members: []string{nodes[0].Name, nodes[1].Name}},
+		{Name: "B", Type: profile.URLTest, Members: []string{nodes[1].Name, nodes[2].Name}},
+	}, Rules: []profile.Rule{{Type: "FINAL", Policy: "Smart"}}}
+	res, err := Generate(Request{Profile: &p, Nodes: nodes, Target: capability.Target{Client: capability.Surge, Platform: "mac"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := fmt.Sprintf("Smart = smart, %s, %s, %s", nodes[0].Name, nodes[1].Name, nodes[2].Name)
+	if !strings.Contains(res.Content, want) {
+		t.Errorf("want %q in:\n%s", want, res.Content[strings.Index(res.Content, "[Proxy Group]"):])
 	}
 }
