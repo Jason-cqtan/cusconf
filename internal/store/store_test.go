@@ -76,3 +76,23 @@ func TestIncludeAIAppChildren(t *testing.T) {
 		t.Errorf("only the .app rule should be ticked: %v", got)
 	}
 }
+
+func TestLiftIncludeChildren(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "db")
+	st, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	st.PutProfile(&profile.Profile{ID: "p", Rules: []profile.Rule{
+		{Type: "PROCESS-NAME", Value: "/Applications/Antigravity IDE.app,include-children", Policy: "AI"},
+	}})
+	st.Close()
+	if st, err = Open(path); err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	p, _ := st.GetProfile("p")
+	if r := p.Rules[0]; r.Value != "/Applications/Antigravity IDE.app" || !r.IncludeChildren {
+		t.Errorf("got %+v", r)
+	}
+}

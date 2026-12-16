@@ -296,7 +296,23 @@ var builtins = []string{"DIRECT", "REJECT"}
 func IsBuiltin(s string) bool { return slices.Contains(builtins, strings.ToUpper(s)) }
 
 // Validate checks names, references and regexes.
+// LiftIncludeChildren moves an include-children option typed into a top-level
+// PROCESS-NAME rule's value ("/Applications/X.app,include-children") to the
+// IncludeChildren flag, where it is written after the policy. It reports whether
+// a rule changed.
+func (p *Profile) LiftIncludeChildren() bool {
+	changed := false
+	for i := range p.Rules {
+		r := &p.Rules[i]
+		if v, ok := strings.CutSuffix(strings.TrimSpace(r.Value), ",include-children"); ok && r.Type == "PROCESS-NAME" {
+			r.Value, r.IncludeChildren, changed = strings.TrimSpace(v), true, true
+		}
+	}
+	return changed
+}
+
 func (p *Profile) Validate() error {
+	p.LiftIncludeChildren()
 	groups := map[string]bool{}
 	for _, g := range p.Groups {
 		if g.Name == "" || IsBuiltin(g.Name) {

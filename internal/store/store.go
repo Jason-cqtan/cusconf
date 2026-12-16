@@ -63,6 +63,9 @@ func Open(path string) (*Store, error) {
 	if err := st.includeAIAppChildren(); err != nil {
 		return nil, fmt.Errorf("migrate: %w", err)
 	}
+	if err := st.liftIncludeChildren(); err != nil {
+		return nil, fmt.Errorf("migrate: %w", err)
+	}
 	return st, nil
 }
 
@@ -141,6 +144,23 @@ func (s *Store) includeAIAppChildren() error {
 		}
 	}
 	return s.SetSetting(key, "1")
+}
+
+// liftIncludeChildren moves include-children typed into PROCESS-NAME rule values
+// to the rule's flag, as saving a profile now does.
+func (s *Store) liftIncludeChildren() error {
+	ps, err := s.ListProfiles()
+	if err != nil {
+		return err
+	}
+	for i := range ps {
+		if ps[i].LiftIncludeChildren() {
+			if err := s.PutProfile(&ps[i]); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // --- generic docs ---
