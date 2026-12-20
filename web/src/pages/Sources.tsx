@@ -163,8 +163,8 @@ function SourceForm({ initial, onClose, onSaved }: { initial: Partial<Source>; o
           <>
             <Field label={tr("订阅链接")}><Input value={s.url} onChange={(e) => set({ url: e.target.value })} placeholder="https://…" className="font-mono text-xs" /></Field>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="User-Agent" hint={tr("留空默认 clash.meta，多数机场会返回完整的 Clash.Meta 配置")}>
-                <Input value={s.userAgent ?? ""} onChange={(e) => set({ userAgent: e.target.value })} placeholder="clash.meta" />
+              <Field label="User-Agent" hint={tr("留空默认 Surge Mac/6.13.0，机场返回 Surge 配置；需要 REALITY 等 Surge 不支持的节点时填 clash.meta")}>
+                <Input value={s.userAgent ?? ""} onChange={(e) => set({ userAgent: e.target.value })} placeholder="Surge Mac/6.13.0" />
               </Field>
               <Field label={tr("自动刷新")}>
                 <Select value={s.refreshInterval} onChange={(e) => set({ refreshInterval: +e.target.value })}>

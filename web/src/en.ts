@@ -489,7 +489,7 @@ export const en: Record<string, string> = {
   "由本服务的规则集镜像转换格式后提供": "Converted and served by this service's rule set mirror",
   "留空 = 最新（{0}），低版本会自动降级或剔除不支持的节点和参数": "Empty = latest ({0}); older versions get unsupported nodes and parameters downgraded or removed",
   "留空使用默认局域网地址": "Empty uses the default LAN ranges",
-  "留空默认 clash.meta，多数机场会返回完整的 Clash.Meta 配置": "Defaults to clash.meta when empty; most airports then return a full Clash.Meta config",
+  "留空默认 Surge Mac/6.13.0，机场返回 Surge 配置；需要 REALITY 等 Surge 不支持的节点时填 clash.meta": "Defaults to Surge Mac/6.13.0 when empty, so airports return a Surge config; use clash.meta for nodes Surge does not support, such as REALITY",
   "登录": "Sign in",
   "白天": "Light",
   "直接包含 {0} 个节点，加上包含的策略组中的节点共 {1} 个（去重）": "{0} nodes directly, {1} in total including nodes of member groups (deduplicated)",

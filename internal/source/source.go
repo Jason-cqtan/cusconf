@@ -16,9 +16,10 @@ import (
 	"github.com/cusconf/cusconf/internal/store"
 )
 
-// DefaultUA makes most airports return a full Clash.Meta YAML, which carries
-// the richest node fields (REALITY, hysteria2, tuic...).
-const DefaultUA = "clash.meta"
+// DefaultUA asks airports for a Surge config: some only serve Surge clients. A
+// source whose airport leaves nodes Surge cannot use (REALITY...) out of that
+// config can set "clash.meta" as its own UA to get the full Clash.Meta YAML.
+const DefaultUA = "Surge Mac/6.13.0"
 
 type Manager struct {
 	Store  *store.Store
