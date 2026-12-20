@@ -410,10 +410,27 @@ func (s *Server) saveProfile(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, p)
 }
 
+// deleteProfile also deletes the subscription links of the profile, which would
+// otherwise stay listed while only returning errors.
 func (s *Server) deleteProfile(w http.ResponseWriter, r *http.Request) {
-	if err := s.st.DeleteProfile(chi.URLParam(r, "id")); err != nil {
+	id := chi.URLParam(r, "id")
+	if err := s.st.DeleteProfile(id); err != nil {
 		storeErr(w, err)
 		return
+	}
+	tokens, err := s.st.ListTokens()
+	if err != nil {
+		storeErr(w, err)
+		return
+	}
+	for _, t := range tokens {
+		if t.ProfileID != id {
+			continue
+		}
+		if err := s.st.DeleteToken(t.Token); err != nil {
+			storeErr(w, err)
+			return
+		}
 	}
 	w.WriteHeader(http.StatusNoContent)
 }

@@ -14,6 +14,18 @@ function ProfileList({ go }: { go: (p: string) => void }) {
   const [items, setItems] = useState<Profile[]>([]);
   const [err, setErr] = useState<string | null>(null);
   const load = () => api.profiles().then(setItems).catch((e) => setErr(e.message));
+  // The server deletes the profile's subscription links with it; name them first.
+  const remove = async (p: Profile) => {
+    try {
+      const links = (await api.tokens()).filter((t) => t.profileId === p.id).map((t) => `「${t.name || t.token}」`);
+      const msg = tr("删除配置「{0}」？", p.name) + (links.length ? "\n" + tr("使用它的 {0} 个订阅链接会一起删除：", links.length) + "\n" + links.join("\n") : "");
+      if (!confirm(msg)) return;
+      await api.deleteProfile(p.id);
+    } catch (e) {
+      setErr(`${p.name}: ${(e as Error).message}`);
+    }
+    load();
+  };
   useEffect(() => { load(); }, []);
 
   const duplicate = async (p: Profile) => {
@@ -46,11 +58,7 @@ function ProfileList({ go }: { go: (p: string) => void }) {
               <div className="mt-auto flex gap-1">
                 <Button size="sm" onClick={() => go(`profiles/${p.id}`)}><Pencil size={14} /> {tr("编辑")}</Button>
                 <Button size="sm" variant="ghost" onClick={() => duplicate(p)}><Copy size={14} /> {tr("复制")}</Button>
-                <Button size="sm" variant="danger" className="ml-auto" onClick={async () => {
-                  if (!confirm(tr("删除配置「{0}」？使用它的订阅链接将失效。", p.name))) return;
-                  await api.deleteProfile(p.id);
-                  load();
-                }}><Trash2 size={14} /></Button>
+                <Button size="sm" variant="danger" className="ml-auto" onClick={() => remove(p)}><Trash2 size={14} /></Button>
               </div>
             </Card>
           ))}
