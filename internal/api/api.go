@@ -255,9 +255,10 @@ func (s *Server) saveSource(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, in)
 }
 
-// deleteSource also takes the source out of every profile's node scope: a stale ID
-// there once left a profile with almost no nodes. A profile whose only source it is
-// blocks the delete, since an empty scope means "all sources".
+// deleteSource also takes the source out of every profile's node scope and group
+// filters: a stale ID there once left a profile with almost no nodes. A scope or
+// filter that names only this source blocks the delete, since an empty list there
+// means "all sources".
 func (s *Server) deleteSource(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	profiles, err := s.st.ListProfiles()
@@ -265,33 +266,55 @@ func (s *Server) deleteSource(w http.ResponseWriter, r *http.Request) {
 		storeErr(w, err)
 		return
 	}
-	var users []profile.Profile
+	var changed []profile.Profile
 	var only []string
 	for _, p := range profiles {
-		if !slices.Contains(p.Sources, id) {
-			continue
+		used, blockers := dropSource(&p, id)
+		only = append(only, blockers...)
+		if used {
+			changed = append(changed, p)
 		}
-		if len(p.Sources) == 1 {
-			only = append(only, p.Name)
-		}
-		users = append(users, p)
 	}
 	if len(only) > 0 {
-		writeErr(w, http.StatusConflict, "this source is the only node source of profile "+strings.Join(only, ", ")+"; pick another source there first")
+		writeErr(w, http.StatusConflict, "this source is the only source of "+strings.Join(only, ", ")+"; pick another source there first")
 		return
 	}
 	if err := s.st.DeleteSource(id); err != nil {
 		storeErr(w, err)
 		return
 	}
-	for _, p := range users {
-		p.Sources = slices.DeleteFunc(p.Sources, func(x string) bool { return x == id })
+	for _, p := range changed {
 		if err := s.st.PutProfile(&p); err != nil {
 			storeErr(w, err)
 			return
 		}
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// dropSource removes source id from p's node scope and group filters. It reports
+// whether p used the source, and names the places where it was the only source.
+func dropSource(p *profile.Profile, id string) (used bool, only []string) {
+	drop := func(list *[]string, where string) {
+		if !slices.Contains(*list, id) {
+			return
+		}
+		used = true
+		if len(*list) == 1 {
+			only = append(only, where)
+		}
+		*list = slices.DeleteFunc(*list, func(x string) bool { return x == id })
+	}
+	drop(&p.Sources, fmt.Sprintf("profile %q", p.Name))
+	for i := range p.Groups {
+		g := &p.Groups[i]
+		for _, f := range []*profile.Filter{g.Nodes, g.MemberFilter} {
+			if f != nil {
+				drop(&f.Sources, fmt.Sprintf("group %q of profile %q", g.Name, p.Name))
+			}
+		}
+	}
+	return used, only
 }
 
 func (s *Server) refreshSource(w http.ResponseWriter, r *http.Request) {

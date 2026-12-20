@@ -28,14 +28,27 @@ export default function SourcesPage() {
   // and the server refuses when it is a profile's only source (empty = all sources).
   const remove = async (s: Source) => {
     try {
-      const users = (await api.profiles()).filter((p) => p.sources?.includes(s.id));
-      const only = users.filter((p) => p.sources!.length === 1).map((p) => `「${p.name}」`);
+      // Where the source is named: profile node scopes and group node / member filters.
+      const used: string[] = [];
+      const only: string[] = [];
+      const check = (list: string[] | null | undefined, where: string) => {
+        if (!list?.includes(s.id)) return;
+        used.push(where);
+        if (list.length === 1) only.push(where);
+      };
+      for (const p of await api.profiles()) {
+        check(p.sources, tr("配置「{0}」的节点范围", p.name));
+        for (const g of p.groups) {
+          check(g.nodes?.sources, tr("配置「{0}」的策略组「{1}」", p.name, g.name));
+          check(g.memberFilter?.sources, tr("配置「{0}」的策略组「{1}」", p.name, g.name));
+        }
+      }
       if (only.length) {
-        alert(tr("订阅源「{0}」是配置 {1} 唯一的节点来源，请先在这些配置的节点范围里换成其他订阅源再删除。", s.name, only.join(tr("、"))));
+        alert(tr("订阅源「{0}」是这些地方唯一的节点来源，请先换成其他订阅源再删除：", s.name) + "\n" + [...new Set(only)].join("\n"));
         return;
       }
-      const names = users.map((p) => `「${p.name}」`).join(tr("、"));
-      if (!confirm(tr("删除订阅源「{0}」？", s.name) + (names ? "\n" + tr("配置 {0} 的节点范围会去掉它。", names) : ""))) return;
+      const where = used.length ? "\n" + tr("以下位置会去掉它：") + "\n" + [...new Set(used)].join("\n") : "";
+      if (!confirm(tr("删除订阅源「{0}」？", s.name) + where)) return;
       await api.deleteSource(s.id);
     } catch (e) {
       setErr(`${s.name}: ${(e as Error).message}`);
