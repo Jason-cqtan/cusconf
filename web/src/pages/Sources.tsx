@@ -24,6 +24,25 @@ export default function SourcesPage() {
     load();
   };
 
+  // A profile's node scope lists source IDs; deleting a source takes it out of them,
+  // and the server refuses when it is a profile's only source (empty = all sources).
+  const remove = async (s: Source) => {
+    try {
+      const users = (await api.profiles()).filter((p) => p.sources?.includes(s.id));
+      const only = users.filter((p) => p.sources!.length === 1).map((p) => `「${p.name}」`);
+      if (only.length) {
+        alert(tr("订阅源「{0}」是配置 {1} 唯一的节点来源，请先在这些配置的节点范围里换成其他订阅源再删除。", s.name, only.join(tr("、"))));
+        return;
+      }
+      const names = users.map((p) => `「${p.name}」`).join(tr("、"));
+      if (!confirm(tr("删除订阅源「{0}」？", s.name) + (names ? "\n" + tr("配置 {0} 的节点范围会去掉它。", names) : ""))) return;
+      await api.deleteSource(s.id);
+    } catch (e) {
+      setErr(`${s.name}: ${(e as Error).message}`);
+    }
+    load();
+  };
+
   return (
     <>
       <PageHeader
@@ -70,7 +89,7 @@ export default function SourcesPage() {
                   <Button size="sm" variant="ghost" onClick={async () => setViewing({ src: s, nodes: await api.sourceNodes(s.id) })}><List size={14} /> {tr("节点")}</Button>
                   <Button size="sm" variant="ghost" disabled={busy === s.id} onClick={() => refresh(s)}><RefreshCw size={14} className={busy === s.id ? "animate-spin" : ""} /> {tr("刷新")}</Button>
                   <Button size="sm" variant="ghost" onClick={() => setEdit(s)}><Pencil size={14} /></Button>
-                  <Button size="sm" variant="danger" onClick={async () => { if (confirm(tr("删除订阅源「{0}」？", s.name))) { await api.deleteSource(s.id); load(); } }}><Trash2 size={14} /></Button>
+                  <Button size="sm" variant="danger" onClick={() => remove(s)}><Trash2 size={14} /></Button>
                 </div>
               </div>
             </Card>

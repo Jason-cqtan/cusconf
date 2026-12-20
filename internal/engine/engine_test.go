@@ -744,3 +744,15 @@ func TestCollapseDomains(t *testing.T) {
 		t.Errorf("got  %s\nwant %s", strings.Join(got, " "), want)
 	}
 }
+
+func TestSelectNodesRenamesNamesTakenByGroups(t *testing.T) {
+	p := profile.Profile{Groups: []profile.Group{{Name: "香港", Type: profile.Select}}}
+	all := []*node.Node{{Name: "香港"}, {Name: "香港"}, {Name: "direct"}, {Name: "台湾"}}
+	var got []string
+	for _, n := range SelectNodes(&p, all) {
+		got = append(got, n.Name)
+	}
+	if want := "香港 2,香港 3,direct 2,台湾"; strings.Join(got, ",") != want {
+		t.Fatalf("names = %v, want %s", got, want)
+	}
+}

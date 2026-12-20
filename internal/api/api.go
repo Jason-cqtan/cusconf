@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
@@ -254,10 +255,41 @@ func (s *Server) saveSource(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, in)
 }
 
+// deleteSource also takes the source out of every profile's node scope: a stale ID
+// there once left a profile with almost no nodes. A profile whose only source it is
+// blocks the delete, since an empty scope means "all sources".
 func (s *Server) deleteSource(w http.ResponseWriter, r *http.Request) {
-	if err := s.st.DeleteSource(chi.URLParam(r, "id")); err != nil {
+	id := chi.URLParam(r, "id")
+	profiles, err := s.st.ListProfiles()
+	if err != nil {
 		storeErr(w, err)
 		return
+	}
+	var users []profile.Profile
+	var only []string
+	for _, p := range profiles {
+		if !slices.Contains(p.Sources, id) {
+			continue
+		}
+		if len(p.Sources) == 1 {
+			only = append(only, p.Name)
+		}
+		users = append(users, p)
+	}
+	if len(only) > 0 {
+		writeErr(w, http.StatusConflict, "this source is the only node source of profile "+strings.Join(only, ", ")+"; pick another source there first")
+		return
+	}
+	if err := s.st.DeleteSource(id); err != nil {
+		storeErr(w, err)
+		return
+	}
+	for _, p := range users {
+		p.Sources = slices.DeleteFunc(p.Sources, func(x string) bool { return x == id })
+		if err := s.st.PutProfile(&p); err != nil {
+			storeErr(w, err)
+			return
+		}
 	}
 	w.WriteHeader(http.StatusNoContent)
 }

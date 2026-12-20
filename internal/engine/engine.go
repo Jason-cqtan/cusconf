@@ -40,10 +40,16 @@ type Request struct {
 	MirrorLocal bool
 }
 
-// SelectNodes applies the profile's source selection, filter and renames.
+// SelectNodes applies the profile's source selection, filter and renames. A node
+// named like another node, a group or DIRECT / REJECT gets a number appended:
+// clients refuse a config where a node and a group share a name.
 func SelectNodes(p *profile.Profile, all []*node.Node) []*node.Node {
 	var out []*node.Node
 	seen := map[string]bool{}
+	for _, g := range p.Groups {
+		seen[g.Name] = true
+	}
+	taken := func(name string) bool { return seen[name] || profile.IsBuiltin(name) }
 	renames := make([]*regexp.Regexp, len(p.Rename))
 	for i, r := range p.Rename {
 		renames[i], _ = regexp.Compile(r.Pattern)
@@ -61,9 +67,9 @@ func SelectNodes(p *profile.Profile, all []*node.Node) []*node.Node {
 				c.Name = re.ReplaceAllString(c.Name, p.Rename[i].Replace)
 			}
 		}
-		if seen[c.Name] {
+		if taken(c.Name) {
 			base := c.Name
-			for i := 2; seen[c.Name]; i++ {
+			for i := 2; taken(c.Name); i++ {
 				c.Name = fmt.Sprintf("%s %d", base, i)
 			}
 		}
