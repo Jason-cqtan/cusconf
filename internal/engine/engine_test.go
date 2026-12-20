@@ -643,15 +643,15 @@ func TestServerDirectScope(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"DOMAIN,a.example.com,DIRECT", "DOMAIN,sub1.example.com,DIRECT", "*.example.com = server:"} {
+	// Servers of sources outside the profile go direct too (node tests on this device
+	// pass through it), but their nodes stay out of the profile.
+	for _, want := range []string{"DOMAIN,a.example.com,DIRECT", "DOMAIN,b.example.com,DIRECT", "DOMAIN,sub1.example.com,DIRECT", "DOMAIN,sub2.example.com,DIRECT", "*.example.com = server:"} {
 		if !strings.Contains(res.Content, want) {
 			t.Errorf("missing %q", want)
 		}
 	}
-	for _, bad := range []string{"b.example.com", "sub2.example.com"} {
-		if strings.Contains(res.Content, bad) {
-			t.Errorf("%q is outside the profile's sources", bad)
-		}
+	if strings.Contains(res.Content, "\nb = ss") {
+		t.Errorf("node of a source outside the profile was added")
 	}
 	// Off: neither DIRECT rules nor generated hosts.
 	p.General.DisableServerDirect = true

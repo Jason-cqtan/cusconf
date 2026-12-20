@@ -247,7 +247,7 @@ export const en: Record<string, string> = {
   "在可用节点间分配连接": "Spread connections across available nodes",
   "在客户端中手动切换": "Switch by hand in the client",
   "在客户端隐藏": "Hide in the client",
-  "在所有规则最前面，为本配置「节点范围」内订阅源（未选择则为全部启用的订阅源）的节点服务器地址和订阅链接域名加上 DIRECT 规则，避免这些连接被规则转进其它代理（代理套代理会导致超时，订阅也可能更新失败）。关闭后下方的节点域名 [Host] 映射也不再生成。机场信息节点和局域网地址不会生成规则。": "Adds DIRECT rules at the very top for the node servers and subscription hosts of the sources in this profile's node scope (all enabled sources when none is picked), so rules never send those connections through another proxy. Proxy-over-proxy times out and subscriptions may fail to update. When off, the node domain [Host] entries below are not generated either. Airport info entries and LAN addresses get no rules.",
+  "在所有规则最前面，为全部启用的订阅源（不只本配置「节点范围」内的）的节点服务器地址和订阅链接域名加上 DIRECT 规则，避免这些连接被规则转进其它代理（代理套代理会导致超时，订阅也可能更新失败；在本机测试不在节点范围内的节点时也不会被套代理）。关闭后下方的节点域名 [Host] 映射也不再生成。机场信息节点和局域网地址不会生成规则。": "Adds DIRECT rules at the very top for the node servers and subscription hosts of all enabled sources, not only those in this profile's node scope, so rules never send those connections through another proxy. Proxy-over-proxy times out and subscriptions may fail to update; this also covers testing nodes outside the node scope on this device. When off, the node domain [Host] entries below are not generated either. Airport info entries and LAN addresses get no rules.",
   "地区": "Region",
   "地区 {0}": "Region {0}",
   "地区不支持": "Region not supported",

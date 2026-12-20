@@ -257,11 +257,12 @@ func Generate(req Request) (render.Result, error) {
 			w.Add("general", "规则集镜像", "this client loads rule sets through the mirror, whose URLs point to localhost here and will not load on other devices; open the admin page via a LAN / public address or set CUSCONF_BASE_URL")
 		}
 	}
-	// Servers of the profile's sources (all their nodes, not only the filtered ones), so
-	// connections to those airports are never sent through another proxy.
+	// Servers of every source, not only the profile's: connections to any airport are
+	// never sent through another proxy, so nodes outside the profile still test fine
+	// from a device running this config (node tests go through it).
 	if !general.DisableServerDirect {
-		servers := sourceNodes(req.Profile.Sources, req.Nodes)
-		subs := sourceURLs(req.Profile.Sources, req.Subscriptions)
+		servers := realNodes(req.Nodes)
+		subs := sortedURLs(req.Subscriptions)
 		direct := ServerDirectRules(servers, subs)
 		if h := dohHost(general.ServerDNS); h != "" {
 			direct = append([]profile.Rule{{Type: "DOMAIN", Value: h, Policy: "DIRECT"}}, direct...)
@@ -349,28 +350,15 @@ func dropLocal(nodes []*node.Node, groups []render.Group, w *render.Warnings) ([
 	return kept, groups, dropped
 }
 
-// sourceNodes lists the real nodes of the given sources (all when empty); airport
-// info entries (traffic / expiry) are skipped, since their servers are often placeholders.
-func sourceNodes(sources []string, all []*node.Node) []*node.Node {
-	var out []*node.Node
-	for _, n := range all {
-		if !node.IsInfo(n) && (len(sources) == 0 || slices.Contains(sources, n.Source)) {
-			out = append(out, n)
-		}
-	}
-	return out
+// realNodes drops airport info entries (traffic / expiry), whose servers are often
+// placeholders.
+func realNodes(all []*node.Node) []*node.Node {
+	return slices.DeleteFunc(slices.Clone(all), node.IsInfo)
 }
 
-// sourceURLs lists the subscription URLs of the given sources (all when empty), sorted.
-func sourceURLs(sources []string, subs map[string]string) []string {
-	var out []string
-	for id, u := range subs {
-		if len(sources) == 0 || slices.Contains(sources, id) {
-			out = append(out, u)
-		}
-	}
-	sort.Strings(out)
-	return out
+// sortedURLs lists the subscription URLs, sorted.
+func sortedURLs(subs map[string]string) []string {
+	return slices.Sorted(maps.Values(subs))
 }
 
 // adaptProcessRules drops process rules on mobile clients (iOS has no process
