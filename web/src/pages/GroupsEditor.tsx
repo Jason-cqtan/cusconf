@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, ChevronRight, Plus, Trash2, ImageOff, LayoutTemplate, X } from "lucide-react";
-import type { Group, GroupType } from "../api";
+import type { Group, GroupType, Rule } from "../api";
 import { Badge, Button, Card, Field, Input, Modal, Select, Toggle, cx, useFlash } from "../components/ui";
 import { SortableList } from "../components/Sortable";
 import { FilterEditor } from "./FilterEditor";
@@ -46,15 +46,20 @@ export default function GroupsEditor({ profile: p, update, ctx, toolbar }: { pro
       return { ...o, groups, rules };
     });
   };
-  const remove = (i: number) => {
-    const name = p.groups[i].name;
-    const used = p.rules.filter((r) => r.policy === name).length;
-    if (!confirm(tr("删除策略组「{0}」？{1}", name, used ? tr("有 {0} 条规则使用它，将改为 DIRECT。", used) : ""))) return;
+  // Rules that use a deleted group move to a policy the user picks: a silent DIRECT
+  // once sent encrypted DNS and AI traffic direct, and re-adding the group did not undo it.
+  const [removing, setRemoving] = useState<string | null>(null);
+  const removeGroup = (name: string, replacement?: string) => {
     update((o) => ({
       ...o,
-      groups: o.groups.filter((_, j) => j !== i).map((x) => ({ ...x, members: x.members?.filter((m) => m !== name), order: x.order?.filter((m) => m !== name) })),
-      rules: o.rules.map((r) => (r.policy === name ? { ...r, policy: "DIRECT" } : r)),
+      groups: o.groups.filter((g) => g.name !== name).map((x) => ({ ...x, members: x.members?.filter((m) => m !== name), order: x.order?.filter((m) => m !== name) })),
+      rules: replacement ? o.rules.map((r) => (r.policy === name ? { ...r, policy: replacement } : r)) : o.rules,
     }));
+  };
+  const remove = (i: number) => {
+    const name = p.groups[i].name;
+    if (p.rules.some((r) => r.policy === name)) setRemoving(name);
+    else if (confirm(tr("删除策略组「{0}」？", name))) removeGroup(name);
   };
   // Unique nodes each group can reach, directly or through nested groups.
   // Smart groups get their nested groups expanded to nodes by the server.
@@ -123,6 +128,15 @@ export default function GroupsEditor({ profile: p, update, ctx, toolbar }: { pro
         </div>
       )}
       <TemplatePicker open={picking} onClose={() => setPicking(false)} existing={p.groups.map((g) => g.name)} onAdd={addFromTemplates} />
+      {removing !== null && (
+        <RemoveGroupDialog
+          name={removing}
+          rules={p.rules.filter((r) => r.policy === removing)}
+          policies={[...p.groups.map((g) => g.name).filter((n) => n !== removing), "DIRECT", "REJECT"]}
+          onClose={() => setRemoving(null)}
+          onConfirm={(replacement) => { removeGroup(removing, replacement); setRemoving(null); }}
+        />
+      )}
       <SortableList
         items={p.groups}
         ids={p.groups.map((g) => g._uid!)}
@@ -444,6 +458,24 @@ function TemplatePicker({ open, onClose, existing, onAdd }: { open: boolean; onC
         <p className="text-xs text-zinc-500">
           {tr("每个模板会添加一个手动选择的策略组（成员为各国家分组），同时添加对应的规则集（优先 ACL4SSR，没有时用 blackmatrix7）； 已有指向该规则集的规则会改用新策略组，没有则插入到 GEOIP / FINAL 等兜底规则之前。")}
         </p>
+      </div>
+    </Modal>
+  );
+}
+
+function RemoveGroupDialog({ name, rules, policies, onClose, onConfirm }: { name: string; rules: Rule[]; policies: string[]; onClose: () => void; onConfirm: (replacement: string) => void }) {
+  const [replacement, setReplacement] = useState(policies[0]);
+  return (
+    <Modal open onClose={onClose} title={tr("删除策略组「{0}」", name)}
+      footer={<><Button onClick={onClose}>{tr("取消")}</Button><Button variant="danger" onClick={() => onConfirm(replacement)}>{tr("删除")}</Button></>}>
+      <div className="space-y-3 text-sm">
+        <p>{tr("有 {0} 条规则使用它，删除后改用：", rules.length)}</p>
+        <Select value={replacement} onChange={(e) => setReplacement(e.target.value)} className="w-full">
+          {policies.map((n) => <option key={n} value={n}>{n}</option>)}
+        </Select>
+        <ul className="max-h-48 space-y-0.5 overflow-y-auto rounded-md bg-zinc-50 dark:bg-zinc-800/50 px-3 py-2 font-mono text-xs text-zinc-600 dark:text-zinc-400">
+          {rules.map((r, i) => <li key={i} className="truncate">{r.value ? `${r.type},${r.value}` : r.type}</li>)}
+        </ul>
       </div>
     </Modal>
   );
