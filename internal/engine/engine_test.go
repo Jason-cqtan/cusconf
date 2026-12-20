@@ -756,3 +756,28 @@ func TestSelectNodesRenamesNamesTakenByGroups(t *testing.T) {
 		t.Fatalf("names = %v, want %s", got, want)
 	}
 }
+
+func TestManagedHostResolvedWithServerDNS(t *testing.T) {
+	nodes := []*node.Node{{Name: "a", Type: "ss", Server: "1.2.3.4", Port: 1, Source: "s1"}}
+	gen := func(managed string) string {
+		p := profile.Default(nil, 0)
+		p.General.ServerDNS = "223.5.5.5"
+		res, err := Generate(Request{Profile: &p, Nodes: nodes, ManagedURL: managed, Target: capability.Target{Client: capability.Surge, Platform: "mac"}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res.Content
+	}
+	c := gen("https://conf.example.com/s/abc")
+	for _, want := range []string{"DOMAIN,conf.example.com,DIRECT", "conf.example.com = server:223.5.5.5"} {
+		if !strings.Contains(c, want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+	for _, local := range []string{"http://localhost:8080/s/abc", "http://mini.local:8080/s/abc"} {
+		host := strings.Split(strings.TrimPrefix(local, "http://"), ":")[0]
+		if c := gen(local); strings.Contains(c, host+" = server:") || strings.Contains(c, "DOMAIN,"+host+",DIRECT") {
+			t.Errorf("%s got a server DNS entry or rule", host)
+		}
+	}
+}

@@ -263,6 +263,11 @@ func Generate(req Request) (render.Result, error) {
 	if !general.DisableServerDirect {
 		servers := realNodes(req.Nodes)
 		subs := sortedURLs(req.Subscriptions)
+		// The managed config's own host too: if the proxies behind encrypted DNS all die,
+		// the client must still resolve and reach it to fetch a fixed config.
+		if publicURL(req.ManagedURL) {
+			subs = append(subs, req.ManagedURL)
+		}
 		direct := ServerDirectRules(servers, subs)
 		if h := dohHost(general.ServerDNS); h != "" {
 			direct = append([]profile.Rule{{Type: "DOMAIN", Value: h, Policy: "DIRECT"}}, direct...)
@@ -354,6 +359,17 @@ func dropLocal(nodes []*node.Node, groups []render.Group, w *render.Warnings) ([
 // placeholders.
 func realNodes(all []*node.Node) []*node.Node {
 	return slices.DeleteFunc(slices.Clone(all), node.IsInfo)
+}
+
+// publicURL reports whether u's host is not localhost or a .local mDNS name, which
+// a [Host] DNS entry would break. IPs pass: private ones get no rule anyway.
+func publicURL(u string) bool {
+	pu, err := url.Parse(u)
+	if err != nil {
+		return false
+	}
+	h := strings.ToLower(pu.Hostname())
+	return h != "" && h != "localhost" && !strings.HasSuffix(h, ".localhost") && !strings.HasSuffix(h, ".local")
 }
 
 // sortedURLs lists the subscription URLs, sorted.
