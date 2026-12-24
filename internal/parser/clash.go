@@ -113,6 +113,7 @@ func parseClash(text string) Result {
 	r := Result{Format: FormatClash}
 	var doc struct {
 		Proxies []map[string]any `yaml:"proxies"`
+		Hosts   yaml.Node        `yaml:"hosts"` // decoded apart: a bad one must not cost the nodes
 	}
 	if err := yaml.Unmarshal([]byte(text), &doc); err != nil {
 		r.Errors = append(r.Errors, fmt.Errorf("clash yaml: %w", err))
@@ -125,6 +126,16 @@ func parseClash(text string) Result {
 			continue
 		}
 		r.Nodes = append(r.Nodes, n)
+	}
+	var raw m
+	if doc.Hosts.Decode(&raw) == nil {
+		hosts := newHostMap(clashHostMatch)
+		for d := range raw {
+			if v := raw.strs(d); len(v) > 0 {
+				hosts.add(d, v[0])
+			}
+		}
+		hosts.apply(r.Nodes)
 	}
 	return r
 }

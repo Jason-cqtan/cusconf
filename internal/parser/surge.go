@@ -47,10 +47,11 @@ func unquote(s string) string {
 type surgeDoc struct {
 	proxyLines []string
 	wgSections map[string]map[string][]string // name -> key -> values (peer may repeat)
+	hosts      hostMap
 }
 
 func splitSurgeSections(text string) surgeDoc {
-	doc := surgeDoc{wgSections: map[string]map[string][]string{}}
+	doc := surgeDoc{wgSections: map[string]map[string][]string{}, hosts: newHostMap(surgeHostMatch)}
 	section := ""
 	hasSections := strings.Contains(text, "[Proxy]")
 	for _, line := range strings.Split(text, "\n") {
@@ -65,6 +66,10 @@ func splitSurgeSections(text string) surgeDoc {
 		switch {
 		case section == "Proxy" || (!hasSections && section == ""):
 			doc.proxyLines = append(doc.proxyLines, line)
+		case section == "Host":
+			if k, v, ok := strings.Cut(line, "="); ok {
+				doc.hosts.add(k, v)
+			}
 		case strings.HasPrefix(section, "WireGuard "):
 			name := strings.TrimPrefix(section, "WireGuard ")
 			if doc.wgSections[name] == nil {
@@ -93,6 +98,7 @@ func parseSurge(text string) Result {
 			r.Nodes = append(r.Nodes, n)
 		}
 	}
+	doc.hosts.apply(r.Nodes)
 	return r
 }
 

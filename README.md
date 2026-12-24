@@ -90,7 +90,7 @@ make test
 
 ## 支持范围
 
-- **解析**：ss（SIP002 / SS2022 / 旧格式 / obfs / shadow-tls）、ssr、vmess、vless（REALITY / Vision / ws / grpc / xhttp）、trojan、hysteria2、hysteria、tuic v4/v5、wireguard、anytls、socks5、http；容器格式支持 URI 列表、Base64、Clash/mihomo YAML、Surge、sing-box JSON。
+- **解析**：ss（SIP002 / SS2022 / 旧格式 / obfs / shadow-tls）、ssr、vmess、vless（REALITY / Vision / ws / grpc / xhttp）、trojan、hysteria2、hysteria、tuic v4/v5、wireguard、anytls、socks5、http；容器格式支持 URI 列表、Base64、Clash/mihomo YAML、Surge、sing-box JSON。Surge `[Host]` 与 Clash `hosts:` 中的域名别名 / IP 会直接应用到节点的服务器地址。
 - **生成**：Surge（iOS / Mac）、Stash（iOS / macOS）、Clash Meta（按 mihomo 内核版本）、FlClash、sing-box（1.11+；1.12 起使用新 DNS 格式）、Loon、Quantumult X。
   - 不同客户端的差异会给出提示，例如 sing-box 没有 fallback / load-balance 组（降级为 urltest）、策略组不能包含 REJECT；Loon 和 Quantumult X 的远程规则集与本地规则分开匹配，规则集之后的本地规则顺序会变化。
   - Clash Meta 的输出用 mihomo 自带的解析器做了校验（`go test ./internal/engine -run Mihomo`）；sing-box 可设置 `SINGBOX_BIN` 后运行 `go test ./internal/engine -run SingBoxCheck` 用 `sing-box check` 校验。
